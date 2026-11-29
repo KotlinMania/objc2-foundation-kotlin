@@ -1,6 +1,8 @@
 // port-lint: source number.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.cmp.Ordering
+
 /**
  * An object wrapper for primitive scalar numeric values.
  */
@@ -96,6 +98,8 @@ open class NSNumber(
 
         return as_i64().compareTo(other.as_i64())
     }
+
+    internal fun cmpOrdering(other: NSNumber): Ordering = compare(other).toOrdering()
 
     fun compare(other: NSNumber): NSComparisonResult =
         NSComparisonResult.from(compareTo(other))

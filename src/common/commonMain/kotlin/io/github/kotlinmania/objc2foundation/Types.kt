@@ -38,7 +38,7 @@ typealias Sel = String
 /**
  * Number of seconds between January 1, 1970 and January 1, 2001.
  */
-const val NSTimeIntervalSince1970: Double = 978307200.0
+const val NSTimeIntervalSince1970: NSTimeInterval = 978307200.0
 
 /**
  * Returned by NSURLResponse when expected content length is unknown.

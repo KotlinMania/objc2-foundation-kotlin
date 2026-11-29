@@ -1,6 +1,8 @@
 // port-lint: source value.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.fmt.DebugStruct
+
 /**
  * A simple container for a single C or Objective-C data item.
  */
@@ -46,8 +48,7 @@ open class NSValue(
             NSValue(rect, NSRect.ENCODING)
     }
 
-    @Suppress("UNCHECKED_CAST")
-    fun <T> get(): T = rawValue as T
+    inline fun <reified T> get(): T = rawValue as T
 
     fun get_range(): NSRange? = if (rawValue is NSRange) rawValue as NSRange else null
 
@@ -92,22 +93,35 @@ open class NSValue(
         return contains_encoding(enc)
     }
 
+    fun isEqualToValue(other: NSValue): Boolean =
+        objCType == other.objCType && rawValue == other.rawValue
+
     override fun copy(): NSValue = this
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is NSValue) return false
-        return objCType == other.objCType && rawValue == other.rawValue
+        return isEqualToValue(other)
     }
 
     override fun hashCode(): Int = 31 * objCType.hashCode() + rawValue.hashCode()
 
-    override fun toString(): String {
+    internal fun fmt(f: StringBuilder) {
         val v = rawValue
         if (v is UByte) {
             val hex = v.toString(16).padStart(2, '0')
-            return "NSValue { encoding: \"$objCType\", bytes: <$hex> }"
+            f.append("NSValue { encoding: \"$objCType\", bytes: <$hex> }")
+            return
         }
-        return "NSValue { encoding: \"$objCType\", value: $rawValue }"
+        DebugStruct(f, "NSValue")
+            .field("encoding", objCType)
+            .field("value", rawValue)
+            .finish()
+    }
+
+    override fun toString(): String {
+        val sb = StringBuilder()
+        fmt(sb)
+        return sb.toString()
     }
 }

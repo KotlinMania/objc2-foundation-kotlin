@@ -1,6 +1,8 @@
 // port-lint: source comparison_result.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.cmp.Ordering
+
 /**
  * Constants that indicate sort order.
  */
@@ -18,20 +20,34 @@ enum class NSComparisonResult(
 
         fun default(): NSComparisonResult = Same
 
+        internal fun fromOrdering(order: Ordering): NSComparisonResult =
+            when (order) {
+                Ordering.Less -> Ascending
+                Ordering.Equal -> Same
+                Ordering.Greater -> Descending
+            }
+
         fun from(ordering: Int): NSComparisonResult =
             when {
-                ordering < 0 -> Ascending
-                ordering > 0 -> Descending
-                else -> Same
+                ordering < 0 -> fromOrdering(Ordering.Less)
+                ordering > 0 -> fromOrdering(Ordering.Greater)
+                else -> fromOrdering(Ordering.Equal)
             }
 
         fun from(comparisonResult: NSComparisonResult): Int =
-            when (comparisonResult) {
-                Ascending -> -1
-                Same -> 0
-                Descending -> 1
+            when (comparisonResult.toOrdering()) {
+                Ordering.Less -> -1
+                Ordering.Equal -> 0
+                Ordering.Greater -> 1
             }
     }
+
+    internal fun toOrdering(): Ordering =
+        when (this) {
+            Ascending -> Ordering.Less
+            Same -> Ordering.Equal
+            Descending -> Ordering.Greater
+        }
 
     fun toInt(): Int = value.toInt()
 }

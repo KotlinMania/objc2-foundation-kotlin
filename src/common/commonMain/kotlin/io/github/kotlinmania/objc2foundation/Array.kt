@@ -1,6 +1,9 @@
 // port-lint: source array.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.cmp.Ordering
+import io.github.kotlinmania.rustlang.core.fmt.DebugList
+
 /**
  * An immutable, ordered collection of objects.
  */
@@ -85,8 +88,15 @@ open class NSArray<T : Any> :
 
     override fun hashCode(): Int = list.hashCode()
 
-    override fun toString(): String =
-        list.joinToString(prefix = "[", postfix = "]", separator = ", ")
+    internal fun fmt(f: StringBuilder) {
+        DebugList(f).entries(list).finish()
+    }
+
+    override fun toString(): String {
+        val sb = StringBuilder()
+        fmt(sb)
+        return sb.toString()
+    }
 }
 
 /**
@@ -157,6 +167,24 @@ open class NSMutableArray<T : Any> : NSArray<T> {
 
     fun addObject(anObject: T) {
         mutableList.add(anObject)
+        modCount++
+    }
+
+    fun extend(elements: Iterable<T>) {
+        for (item in elements) {
+            addObject(item)
+        }
+    }
+
+    fun insert(index: Int, anObject: T) {
+        if (index < 0 || index > mutableList.size) {
+            error("insertion index (is $index) should be <= len (is ${mutableList.size})")
+        }
+        insertObjectAtIndex(anObject, index.toULong())
+    }
+
+    internal fun sortByOrdering(compare: (T, T) -> Ordering) {
+        mutableList.sortWith { a, b -> NSComparisonResult.fromOrdering(compare(a, b)).toInt() }
         modCount++
     }
 

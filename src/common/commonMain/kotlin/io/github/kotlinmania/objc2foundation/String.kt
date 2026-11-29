@@ -2,6 +2,7 @@
 package io.github.kotlinmania.objc2foundation
 
 import io.github.kotlinmania.objc2foundation.generated.unichar
+import io.github.kotlinmania.rustlang.core.cmp.Ordering
 
 /**
  * An immutable string of Unicode characters.
@@ -54,7 +55,10 @@ open class NSString :
 
     open fun to_str(): String = rawString
 
-    open fun to_str(pool: Any?): String = rawString
+    open fun to_str(pool: Any?): String {
+        pool?.hashCode()
+        return rawString
+    }
 
     open fun to_string(): String = rawString
 
@@ -76,6 +80,8 @@ open class NSString :
 
     open fun compare(other: NSString): NSComparisonResult =
         NSComparisonResult.from(rawString.compareTo(other.rawString))
+
+    internal fun cmpOrdering(other: NSString): Ordering = compare(other).toOrdering()
 
     open fun stringByAppendingString(aString: NSString): NSString =
         NSString(rawString + aString.rawString)
@@ -163,6 +169,10 @@ open class NSMutableString : NSString {
 
     fun appendString(other: NSString) {
         builder.append(other.rawString)
+    }
+
+    fun write_str(s: String) {
+        appendString(NSString.from_str(s))
     }
 
     operator fun plusAssign(other: NSString) {

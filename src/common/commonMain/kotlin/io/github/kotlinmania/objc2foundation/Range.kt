@@ -1,6 +1,9 @@
 // port-lint: source range.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.num.checkedAdd
+import io.github.kotlinmania.rustlang.core.num.checkedSub
+
 /**
  * A structure representing a range of items.
  */
@@ -22,8 +25,9 @@ data class NSRange(
             NSRange(location.toULong(), length.toULong())
 
         fun from(start: Long, endExclusive: Long): NSRange {
-            require(endExclusive >= start) { "Range end < start" }
-            return NSRange(start.toULong(), (endExclusive - start).toULong())
+            val diff = endExclusive.checkedSub(start)
+            require(diff != null && diff >= 0L) { "Range end < start" }
+            return NSRange(start.toULong(), diff.toULong())
         }
 
         fun from(range: LongRange): NSRange {
@@ -43,24 +47,16 @@ data class NSRange(
 
     fun isEmpty(): Boolean = length == 0uL
 
-    fun contains(index: NSUInteger): Boolean =
-        if (index >= location) {
-            (index - location) < length
-        } else {
-            false
-        }
-
-    fun contains(index: Long): Boolean = contains(index.toULong())
-
-    fun contains(index: Int): Boolean = contains(index.toULong())
-
-    fun end(): NSUInteger {
-        val result = location + length
-        if (result < location) {
-            error("NSRange too large")
-        }
-        return result
+    fun contains(index: NSUInteger): Boolean {
+        val diff = index.checkedSub(location) ?: return false
+        return diff < length
     }
+
+    fun contains(index: Long): Boolean = if (index < 0L) false else contains(index.toULong())
+
+    fun contains(index: Int): Boolean = if (index < 0) false else contains(index.toULong())
+
+    fun end(): NSUInteger = location.checkedAdd(length) ?: error("NSRange too large")
 
     fun toLongRange(): LongRange {
         val endVal = end().toLong()

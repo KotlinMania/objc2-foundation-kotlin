@@ -141,18 +141,30 @@ open class NSNotificationCenter : NSObject() {
         entries.add(entry)
     }
 
+    open fun addObserver_selector_name_object(
+        observer: (NSNotification) -> Unit,
+        a_selector: Sel,
+        a_name: NSNotificationName? = null,
+        an_object: Any? = null,
+    ) {
+        val entry =
+            ObserverEntry(
+                observer = observer,
+                selector = a_selector,
+                name = a_name,
+                sender = an_object,
+                block = observer,
+            )
+        entries.add(entry)
+    }
+
     open fun postNotification(notification: NSNotification) {
         val snapshot = entries.toList()
         for (entry in snapshot) {
             val nameMatch = entry.name == null || entry.name == notification.name()
             val senderMatch = entry.sender == null || entry.sender === notification.`object`()
-            if (nameMatch && senderMatch) {
-                if (entry.block != null) {
-                    entry.block.invoke(notification)
-                } else if (entry.observer is Function1<*, *>) {
-                    @Suppress("UNCHECKED_CAST")
-                    (entry.observer as (NSNotification) -> Unit).invoke(notification)
-                }
+            if (nameMatch && senderMatch && entry.block != null) {
+                entry.block.invoke(notification)
             }
         }
     }

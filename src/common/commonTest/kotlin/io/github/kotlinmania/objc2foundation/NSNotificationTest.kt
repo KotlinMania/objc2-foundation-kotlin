@@ -39,11 +39,11 @@ class NSNotificationTest {
         val notif = NSNotification.notificationWithName_object_userInfo(name, sender, userInfo)
         assertEquals(name, notif.name())
         assertEquals(sender, notif.`object`())
-        assertNotNull(notif.userInfo())
-        @Suppress("UNCHECKED_CAST")
-        val info = notif.userInfo() as? NSDictionary<NSString, NSString>
+        val info = notif.userInfo()
         assertNotNull(info)
-        assertEquals(value, info.objectForKey(key))
+        assertEquals(1, info.len())
+        assertEquals(key, info.allKeys().objectAtIndex(0))
+        assertEquals(value, info.allValues().objectAtIndex(0))
     }
 
     @Test

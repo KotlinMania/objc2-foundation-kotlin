@@ -1,6 +1,8 @@
 // port-lint: source data.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.fmt.DebugList
+
 /**
  * An immutable buffer of bytes.
  */
@@ -66,8 +68,15 @@ open class NSData :
 
     override fun hashCode(): Int = internalBytes.contentHashCode()
 
-    override fun toString(): String =
-        internalBytes.joinToString(prefix = "[", postfix = "]", separator = ", ")
+    internal fun fmt(f: StringBuilder) {
+        DebugList(f).entries(internalBytes.asIterable()).finish()
+    }
+
+    override fun toString(): String {
+        val sb = StringBuilder()
+        fmt(sb)
+        return sb.toString()
+    }
 }
 
 /**
@@ -154,6 +163,13 @@ open class NSMutableData : NSData {
         bytes.copyInto(buffer, destinationOffset = size)
         size += bytes.size
     }
+
+    fun push(byte: Byte) {
+        ensureCapacity(size + 1)
+        buffer[size++] = byte
+    }
+
+    fun push(byte: UByte) = push(byte.toByte())
 
     fun appendBytes(bytes: ByteArray) = extend_from_slice(bytes)
 

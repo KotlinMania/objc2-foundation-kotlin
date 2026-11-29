@@ -1,6 +1,8 @@
 // port-lint: source set.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.fmt.DebugSet
+
 /**
  * An immutable, unordered collection of unique objects.
  */
@@ -51,7 +53,13 @@ open class NSSet<T : Any> :
 
     open fun containsObject(anObject: T): Boolean = set.contains(anObject)
 
+    open fun isSubsetOfSet(otherSet: NSSet<T>): Boolean = otherSet.set.containsAll(set)
+
     open fun allObjects(): NSArray<T> = NSArray(set.toList())
+
+    open fun to_vec(): List<T> = set.toList()
+
+    open fun toVec(): List<T> = to_vec()
 
     override fun iterator(): Iterator<T> = set.iterator()
 
@@ -67,6 +75,10 @@ open class NSSet<T : Any> :
     }
 
     override fun hashCode(): Int = set.hashCode()
+
+    internal fun fmt(f: StringBuilder) {
+        DebugSet(f).entries(set).finish()
+    }
 
     override fun toString(): String =
         set.joinToString(prefix = "{(", postfix = ")}", separator = ", ")
@@ -101,10 +113,28 @@ open class NSMutableSet<T : Any> : NSSet<T> {
 
         fun <T : Any> setWithCapacity(capacity: NSUInteger): NSMutableSet<T> =
             setWithCapacity(capacity.toInt())
+
+        fun <T : Any> from_slice(slice: List<T>): NSMutableSet<T> =
+            NSMutableSet(slice.toSet())
+
+        fun <T : Any> fromSlice(slice: List<T>): NSMutableSet<T> =
+            from_slice(slice)
+
+        fun <T : Any> from_retained_slice(slice: List<T>): NSMutableSet<T> =
+            NSMutableSet(slice.toSet())
+
+        fun <T : Any> fromRetainedSlice(slice: List<T>): NSMutableSet<T> =
+            from_retained_slice(slice)
     }
 
     fun addObject(anObject: T) {
         mutableSet.add(anObject)
+    }
+
+    fun extend(elements: Iterable<T>) {
+        for (item in elements) {
+            addObject(item)
+        }
     }
 
     fun removeObject(anObject: T) {

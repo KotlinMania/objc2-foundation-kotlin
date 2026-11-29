@@ -1,6 +1,8 @@
 // port-lint: source dictionary.rs
 package io.github.kotlinmania.objc2foundation
 
+import io.github.kotlinmania.rustlang.core.fmt.DebugMap
+
 /**
  * An immutable collection of key-value pairs.
  */
@@ -35,6 +37,12 @@ open class NSDictionary<K : Any, V : Any> :
 
         fun <K : Any, V : Any> fromSlices(keys: List<K>, objects: List<V>): NSDictionary<K, V> =
             from_slices(keys, objects)
+
+        fun <K : Any, V : Any> from_retained_objects(keys: List<K>, objects: List<V>): NSDictionary<K, V> =
+            from_slices(keys, objects)
+
+        fun <K : Any, V : Any> fromRetainedObjects(keys: List<K>, objects: List<V>): NSDictionary<K, V> =
+            from_retained_objects(keys, objects)
 
         fun <K : Any, V : Any> dictionaryWithObjectsForKeys(objects: List<V>, keys: List<K>): NSDictionary<K, V> =
             from_slices(keys, objects)
@@ -74,6 +82,10 @@ open class NSDictionary<K : Any, V : Any> :
 
     override fun hashCode(): Int = map.hashCode()
 
+    internal fun fmt(f: StringBuilder) {
+        DebugMap(f).entries(map).finish()
+    }
+
     override fun toString(): String = map.toString()
 }
 
@@ -106,6 +118,24 @@ open class NSMutableDictionary<K : Any, V : Any> : NSDictionary<K, V> {
 
         fun <K : Any, V : Any> dictionaryWithCapacity(capacity: NSUInteger): NSMutableDictionary<K, V> =
             dictionaryWithCapacity(capacity.toInt())
+
+        fun <K : Any, V : Any> from_slices(keys: List<K>, objects: List<V>): NSMutableDictionary<K, V> {
+            require(keys.size == objects.size) { "key slice and object slice should have the same length" }
+            val m = LinkedHashMap<K, V>(keys.size)
+            for (i in keys.indices) {
+                m[keys[i]] = objects[i]
+            }
+            return NSMutableDictionary(m)
+        }
+
+        fun <K : Any, V : Any> fromSlices(keys: List<K>, objects: List<V>): NSMutableDictionary<K, V> =
+            from_slices(keys, objects)
+
+        fun <K : Any, V : Any> from_retained_objects(keys: List<K>, objects: List<V>): NSMutableDictionary<K, V> =
+            from_slices(keys, objects)
+
+        fun <K : Any, V : Any> fromRetainedObjects(keys: List<K>, objects: List<V>): NSMutableDictionary<K, V> =
+            from_retained_objects(keys, objects)
     }
 
     fun setObjectForKey(anObject: V, aKey: K) {

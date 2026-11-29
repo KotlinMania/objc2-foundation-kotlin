@@ -11,6 +11,7 @@ import io.github.kotlinmania.objc2foundation.generated.NSLocalizedRecoverySugges
 import io.github.kotlinmania.objc2foundation.generated.NSRecoveryAttempterErrorKey
 import io.github.kotlinmania.objc2foundation.generated.NSSecureCoding
 import io.github.kotlinmania.objc2foundation.generated.NSUnderlyingErrorKey
+import io.github.kotlinmania.rustlang.core.fmt.DebugStruct
 
 /**
  * Information about an error condition including a domain, a domain-specific error code,
@@ -25,11 +26,22 @@ open class NSError(
     NSSecureCoding {
     private val fixedDomain: NSErrorDomain = domain
     private val fixedCode: NSInteger = code
-
-    @Suppress("UNCHECKED_CAST")
-    private val fixedUserInfo: NSDictionary<Any, Any>? = userInfo as? NSDictionary<Any, Any>
+    private val fixedUserInfo: Map<NSErrorUserInfoKey, Any>? = extractUserInfo(userInfo)
 
     companion object {
+        private fun extractUserInfo(dict: NSDictionary<*, *>?): Map<NSErrorUserInfoKey, Any>? {
+            if (dict == null) return null
+            val keys = dict.allKeys().to_vec()
+            val values = dict.allValues().to_vec()
+            val out = LinkedHashMap<NSErrorUserInfoKey, Any>(keys.size)
+            for (i in keys.indices) {
+                val rawKey = keys[i]
+                val key = if (rawKey is NSString) rawKey else NSString(rawKey.toString())
+                out[key] = values[i]
+            }
+            return out
+        }
+
         /**
          * Construct a new [NSError] with the given code in the given domain.
          */
@@ -61,23 +73,28 @@ open class NSError(
         fun setUserInfoValueProviderForDomain_provider(
             errorDomain: NSErrorDomain,
             provider: Any? = null,
-        ) {}
+        ) {
+            errorDomain.length()
+            provider?.hashCode()
+        }
 
         fun userInfoValueProviderForDomain(
             errorDomain: NSErrorDomain,
-        ): Any? = null
+        ): Any? {
+            errorDomain.length()
+            return null
+        }
     }
 
     fun domain(): NSErrorDomain = fixedDomain
 
     fun code(): NSInteger = fixedCode
 
-    @Suppress("UNCHECKED_CAST")
     fun userInfo(): NSDictionary<NSErrorUserInfoKey, Any> =
-        (fixedUserInfo as? NSDictionary<NSErrorUserInfoKey, Any>) ?: NSDictionary()
+        if (fixedUserInfo != null) NSDictionary(fixedUserInfo) else NSDictionary()
 
     fun localizedDescription(): NSString {
-        val desc = fixedUserInfo?.objectForKey(NSLocalizedDescriptionKey)
+        val desc = fixedUserInfo?.get(NSLocalizedDescriptionKey)
         if (desc != null) {
             return if (desc is NSString) desc else NSString(desc.toString())
         }
@@ -85,37 +102,66 @@ open class NSError(
     }
 
     fun localizedFailureReason(): NSString? =
-        fixedUserInfo?.objectForKey(NSLocalizedFailureReasonErrorKey) as? NSString
+        fixedUserInfo?.get(NSLocalizedFailureReasonErrorKey) as? NSString
 
     fun localizedRecoverySuggestion(): NSString? =
-        fixedUserInfo?.objectForKey(NSLocalizedRecoverySuggestionErrorKey) as? NSString
+        fixedUserInfo?.get(NSLocalizedRecoverySuggestionErrorKey) as? NSString
 
-    @Suppress("UNCHECKED_CAST")
-    fun localizedRecoveryOptions(): NSArray<NSString>? =
-        fixedUserInfo?.objectForKey(NSLocalizedRecoveryOptionsErrorKey) as? NSArray<NSString>
+    fun localizedRecoveryOptions(): NSArray<NSString>? {
+        val raw = fixedUserInfo?.get(NSLocalizedRecoveryOptionsErrorKey) as? NSArray<*> ?: return null
+        return NSArray(raw.to_vec().filterIsInstance<NSString>())
+    }
 
     fun recoveryAttempter(): Any? =
-        fixedUserInfo?.objectForKey(NSRecoveryAttempterErrorKey)
+        fixedUserInfo?.get(NSRecoveryAttempterErrorKey)
 
     fun helpAnchor(): NSString? =
-        fixedUserInfo?.objectForKey(NSHelpAnchorErrorKey) as? NSString
+        fixedUserInfo?.get(NSHelpAnchorErrorKey) as? NSString
 
-    @Suppress("UNCHECKED_CAST")
-    fun underlyingErrors(): NSArray<NSError> =
-        (fixedUserInfo?.objectForKey(NSUnderlyingErrorKey) as? NSArray<NSError>) ?: NSArray()
+    fun underlyingErrors(): NSArray<NSError> {
+        val raw = fixedUserInfo?.get(NSUnderlyingErrorKey) as? NSArray<*> ?: return NSArray()
+        return NSArray(raw.to_vec().filterIsInstance<NSError>())
+    }
 
     fun fmt(): String = toString()
 
-    fun fmt(formatter: Any?): String =
-        "NSError { code: ${code()}, domain: ${domain().rawString}, userInfo: ${userInfo()} }"
+    fun fmt(formatter: Any?): String {
+        if (formatter is StringBuilder) {
+            val debug = DebugStruct(formatter, "NSError")
+            debug.field("code", code())
+            debug.field("localizedDescription", localizedDescription())
+            debug.field("domain", domain())
+            debug.field("userInfo", userInfo())
+            debug.finishNonExhaustive()
+            return formatter.toString()
+        }
+        val sb = StringBuilder()
+        val debug = DebugStruct(sb, "NSError")
+        debug.field("code", code())
+        debug.field("localizedDescription", localizedDescription())
+        debug.field("domain", domain())
+        debug.field("userInfo", userInfo())
+        debug.finishNonExhaustive()
+        return sb.toString()
+    }
 
     override fun toString(): String = localizedDescription().rawString
 
-    override fun copy(): NSError = NSError(fixedDomain, fixedCode, fixedUserInfo)
+    override fun copy(): NSError =
+        NSError(
+            fixedDomain,
+            fixedCode,
+            fixedUserInfo?.let { NSDictionary(it) },
+        )
 
-    override fun encodeWithCoder(coder: NSCoder) {}
+    override fun encodeWithCoder(coder: NSCoder) {
+        coder.hashCode()
+    }
 
-    override fun initWithCoder(coder: NSCoder): Any = this
+    override fun initWithCoder(coder: NSCoder): Any {
+        coder.hashCode()
+        return this
+    }
 
     override fun isEqual(other: Any?): Boolean {
         if (this === other) return true

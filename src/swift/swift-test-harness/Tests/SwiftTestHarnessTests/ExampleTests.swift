@@ -101,7 +101,8 @@ struct Objc2FoundationExportTests {
         #expect(mset.count() == 2)
         #expect(mset.containsObject(anObject: ns_string(value: "item")))
 
-        #expect(NSDecimal.Companion.shared.ENCODING.contains("_mantissa"))
+        #expect(NSDecimal.Companion.shared.ENCODING == "{?=b8b4b1b1b18[8S]}")
+        #expect(NSDecimal.Companion.shared.ENCODING_REF == "^{?=b8b4b1b1b18[8S]}")
     }
 
     @Test("NSURL file paths and NSUUID parsing")
